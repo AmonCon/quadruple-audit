@@ -91,8 +91,9 @@ if [ -z "${1:-}${QUADRUPLE_AUDIT_SKILLS_DIR:-}" ]; then
   fi
 fi
 
-mkdir -p "$TARGET/quadruple-audit/examples/fixture"
+mkdir -p "$TARGET/quadruple-audit/examples/fixture" "$TARGET/quadruple-audit/references"
 cp SKILL.md README.md LICENSE CONTRIBUTING.md "$TARGET/quadruple-audit/"
+cp references/workflow.md references/evidence-and-report.md references/templates.md "$TARGET/quadruple-audit/references/"
 cp examples/sample-report.md examples/fixture-expected.md "$TARGET/quadruple-audit/examples/"
 cp examples/fixture/README.md examples/fixture/package.json examples/fixture/favorites.js examples/fixture/test.js \
   "$TARGET/quadruple-audit/examples/fixture/"

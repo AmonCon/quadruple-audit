@@ -1,4 +1,4 @@
-# Installer for the quadruple-audit skill (Windows).
+﻿# Installer for the quadruple-audit skill (Windows).
 #
 # Local (from a clone):  powershell -ExecutionPolicy Bypass -File install.ps1 [target_dir]
 # Remote (download first):  irm https://github.com/AmonCon/quadruple-audit/raw/main/install.ps1 -OutFile install-qa.ps1
@@ -78,7 +78,9 @@ if (-not $explicit) {
 
 $dest = Join-Path $target 'quadruple-audit'
 New-Item -ItemType Directory -Force -Path (Join-Path $dest 'examples\fixture') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $dest 'references') | Out-Null
 Copy-Item (Join-Path $here 'SKILL.md'), (Join-Path $here 'README.md'), (Join-Path $here 'LICENSE'), (Join-Path $here 'CONTRIBUTING.md') -Destination $dest -Force
+Copy-Item (Join-Path $here 'references\workflow.md'), (Join-Path $here 'references\evidence-and-report.md'), (Join-Path $here 'references\templates.md') -Destination (Join-Path $dest 'references') -Force
 Copy-Item (Join-Path $here 'examples\sample-report.md'), (Join-Path $here 'examples\fixture-expected.md') -Destination (Join-Path $dest 'examples') -Force
 Copy-Item (Join-Path $here 'examples\fixture\README.md'), (Join-Path $here 'examples\fixture\package.json'), (Join-Path $here 'examples\fixture\favorites.js'), (Join-Path $here 'examples\fixture\test.js') -Destination (Join-Path $dest 'examples\fixture') -Force
 
