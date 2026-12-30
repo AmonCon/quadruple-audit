@@ -48,12 +48,14 @@ if (-not $PSScriptRoot -or -not (Test-Path (Join-Path $here 'SKILL.md')) -or -no
   }
   if (-not $ok) { throw 'Every download source failed. Check your network, or clone the repo and run install.ps1 locally.' }
   tar -xzf $tgz -C $tmp
+  if ($LASTEXITCODE -ne 0) { throw "Failed to extract archive (tar exit $LASTEXITCODE)." }
   $here = Join-Path $tmp 'quadruple-audit-main'
 }
 
 $candidates = @(
   (Join-Path $HOME '.claude\skills'),
-  (Join-Path $HOME '.agents\skills')
+  (Join-Path $HOME '.agents\skills'),
+  (Join-Path $HOME '.config\opcode\skills')
 )
 $target = $args[0]
 if (-not $target -and $env:QUADRUPLE_AUDIT_SKILLS_DIR) { $target = $env:QUADRUPLE_AUDIT_SKILLS_DIR }
@@ -80,11 +82,12 @@ $dest = Join-Path $target 'quadruple-audit'
 New-Item -ItemType Directory -Force -Path (Join-Path $dest 'examples\fixture') | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $dest 'references') | Out-Null
 Copy-Item (Join-Path $here 'SKILL.md'), (Join-Path $here 'README.md'), (Join-Path $here 'LICENSE'), (Join-Path $here 'CONTRIBUTING.md') -Destination $dest -Force
-Copy-Item (Join-Path $here 'references\workflow.md'), (Join-Path $here 'references\evidence-and-report.md'), (Join-Path $here 'references\templates.md') -Destination (Join-Path $dest 'references') -Force
+Copy-Item (Join-Path $here 'references\workflow.md'), (Join-Path $here 'references\evidence-and-report.md'), (Join-Path $here 'references\templates.md'), (Join-Path $here 'references\claim-verification.md') -Destination (Join-Path $dest 'references') -Force
 Copy-Item (Join-Path $here 'examples\sample-report.md'), (Join-Path $here 'examples\fixture-expected.md') -Destination (Join-Path $dest 'examples') -Force
 Copy-Item (Join-Path $here 'examples\fixture\README.md'), (Join-Path $here 'examples\fixture\package.json'), (Join-Path $here 'examples\fixture\favorites.js'), (Join-Path $here 'examples\fixture\test.js') -Destination (Join-Path $dest 'examples\fixture') -Force
 
-$version = (Select-String -Path (Join-Path $dest 'SKILL.md') -Pattern '^version:\s*(.+)$' | Select-Object -First 1).Matches.Groups[1].Value
+$verMatch = Select-String -Path (Join-Path $dest 'SKILL.md') -Pattern '^version:\s*(.+)$' | Select-Object -First 1
+$version = if ($verMatch) { $verMatch.Matches[0].Groups[1].Value.Trim() } else { 'unknown' }
 Write-Host "Installed quadruple-audit v$version into $dest"
 Write-Host 'Invoke it with: /quadruple-audit <要检查的问题>'
 

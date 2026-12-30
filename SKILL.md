@@ -1,25 +1,25 @@
 ---
 name: quadruple-audit
-version: 1.6.0
-description: '四轮审查。仅在用户明确指定，或支付、授权、数据完整性、并发一致性等重大风险需要独立取证、反证和覆盖复核，以及独立复核已有结论时使用。支持按风险裁剪。'
+version: 1.7.0
+description: '四轮审查（quadruple-audit）。仅在用户明确指定，或支付、授权、数据完整性、并发/竞态、不可逆持久化等高风险审计（security / data loss / race condition），以及高风险/争议结论独立复核时使用；常规 PR 审查、小改动和纯界面检查勿用。'
 ---
 
 # 四轮审查
 
-## 触发与路由
+## 触发与按需加载（Read when）
 
-- 用户明确要求四轮审查，或支付、授权、数据完整性、并发一致性等重大风险需要独立复核时使用。常规代码审查、小改动和纯界面检查走直接审查。
-- 四轮审查默认走 `standard`。按可判定条件选择 `lightweight`（用户指定或中低风险小范围定向审查，1 通道，单元 `<= 4`）、`standard`（常规高风险模块/PR，2–3 通道，单元 `<= 10`）或 `full`（用户指定或资金/跨边界授权/不可逆持久化复杂系统，2–5 通道稀疏路由，单元 `<= 20`）；复核已有结论选择 `claim-verification`（直接进入独立复现，缺坐标先纯定位；混合盲区排查拆双轨并记为 `claim-verification + <lightweight|standard|full>`）。阶段一后允许显式重路由一次（`initial -> final`）。
-- 先明确问题、范围、不变量、`requiredEvidence` 与冻结只读坐标，再按证据通道分派取证、独立复现、反查和裁决。详见 [四轮工作流程](references/workflow.md)、[证据与报告](references/evidence-and-report.md) 与 [交接与报告模板](references/templates.md)。
+- 常规代码审查、小改动与纯界面检查走直接审查，不启动四轮流程。
+- 模式与预算：`lightweight`（`<= 6`）、`standard`（默认，`<= 10`）、`full`（`<= 20`）、`claim-verification`（纯已有结论复核，不跑阶段一；混合盲区排查记为 `claim-verification + <mode>`）。仅含阶段一的模式允许在阶段一后显式重路由一次（`initial -> final`）。
 
-## 硬约束
+| 场景 | 按需加载文件 |
+|---|---|
+| 纯 `claim-verification`（仅复核已有结论） | 仅读 [claim-verification.md](references/claim-verification.md)（仅在需要严重度分级或复杂冲突细则时补读 [evidence-and-report.md](references/evidence-and-report.md)） |
+| 新审计或混合双轨 `claim-verification + <mode>` | 执行前读 [workflow.md](references/workflow.md)；定级与裁决读 [evidence-and-report.md](references/evidence-and-report.md)；派发包与终稿按需读 [templates.md](references/templates.md) |
 
-- **只读与两阶段闸门**：审查范围由当前请求和项目规则决定，授权明确时直接推进。**Phase 1–4 严格只读并落盘冻结修前证据；仅在用户明确授权修复时才进入 Phase 5 完成修复与独立回归验证**，并严格区分修前发现与修后结果。提交、推送、部署和生产写入分别遵守其授权。
-- **信息隔离与宿主侧信道禁令**：独立复现者只接收主张的 `where`、纯客观事实 `what`（不含严重度、定性结论与臆测后果）、`evidence` 以及共同范围和权限边界，从原始证据另行取证。禁止宿主侧信道：不得继承父会话推理历史，不得在共享消息板或临时文件透传阶段一推理。高危逐条独立复核，中危按同模块批量独立核对，低危按价值选择。
-- **第三人反证复核与隔离降级**：被否定的发现须经**第三位独立读者**（既非提出者亦非复现者）反证复核并具备直接反证才能排除。报告必须标明 `isolationMode`（`isolated-subagents` | `single-context-fallback`）；单上下文回退时保留相应限制，无确定性证据的高危主张一律降为存疑，具备确定性证据方可确认或降级排除并明示无独立第三人。
-- **数据库与凭证边界**：数据库访问须本任务明确授权并符合项目规则；凭证存在不代表授权，子代理不得自行寻找或读取凭证。无受控只读工具时，可由主代理在 `READ ONLY` 事务与超时限制下代跑无副作用查询并回传脱敏结果，同时标注该运行证据的独立性降级；无授权时以代码、Schema、迁移和测试核对并记录实际证据范围。
+## 五条铁律
 
-## 完成标准
-
-- 按风险运行足以支持结论的确定性检查，核对可复查的证据、影响、条件和分级。报告头写明 `runStatus`、`mode`、`isolationMode`、计划单元数、实际派发数、未派原因及 `requiredEvidence` 达成概况，并在覆盖账本中明确区分已查与未查范围及其影响。
-- 严格遵循 [证据与报告](references/evidence-and-report.md) 的四态判定、状态转移与硬性结论决策矩阵，对已确认、存疑、未复核和已排除的主张分别给出依据。结论须对应用户要解决的问题；已授权修复在验证后交付。
+1. **只读与两阶段闸门**：Phase 1–4 严格只读（禁止修改仓库文件，修前证据冻结于宿主报告或产物通道）；仅在用户明确授权修复时进入 Phase 5，详见 [workflow.md](references/workflow.md)。
+2. **盲复现与侧信道禁令**：Phase 2 仅接收 `where`、纯客观 `what`、最小客观 `trigger` 与 `evidence`，严禁传递提出者推理、`affected`、`severity` 及共享消息板或父会话历史，详见 [workflow.md](references/workflow.md)。
+3. **第三人反证与隔离降级**：否定项须经第三位独立读者以直接反证复核，单上下文降级禁主观自排，详见 [evidence-and-report.md](references/evidence-and-report.md)。
+4. **数据库与凭证边界**：凭本任务明确授权访问，严禁子代理私自搜寻或读取凭证；受限代跑须只读事务并标注降级，详见 [workflow.md](references/workflow.md)。
+5. **诚实终态与硬决策矩阵**：严格按 `runStatus`、封闭四态机与硬性结论决策矩阵裁决，未完成项不得放行 `APPROVE`，详见 [evidence-and-report.md](references/evidence-and-report.md)。

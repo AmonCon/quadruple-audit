@@ -21,8 +21,8 @@
 
 这三条是整套方法成立的前提，改动时不能破：
 
-1. **复现者拿不到提出者的推理。** 它只能看到 `where` / `what` / `evidence` 三个字段。一旦把推理过程贴进去，隔离就没了，退化成自我确认。
-2. **被否定的发现要经过第三位独立读者反证复核。** 不能由复现者一句话定案——把真实问题判成「不存在」的代价，高于误报。反证复核者既非提出者亦非复现者，输出 `still_refuted`、`overturned_with_proof` 或 `inconclusive_conflict`。进「已排除」只认两种理由：目标不存在，或有可复查的静态/运行直接反证（行内容 / 查询返回 / 退出码）；说不清、验证不了、价值低都不算。
+1. **复现者拿不到提出者的推理。** 它只能看到 `where` / `what` / `trigger` / `evidence` 四个字段（`trigger` 为最小客观触发前置条件，无前置条件时可省）。一旦把推理过程贴进去，隔离就没了，退化成自我确认。
+2. **被否定的发现要经过第三位独立读者反证复核。** 不能由复现者一句话定案——把真实问题判成「不存在」的代价，高于误报。第三人反证复核者既非提出者亦非复现者，输出 `still_refuted`、`overturned_with_proof` 或 `inconclusive_conflict`。进「已排除」须具备三类直接反证之一：① 目标路径/符号/接口不存在；② 完整静态确定性反证（闭合调用链、Schema 约束、编译/类型证伪）；③ 可复现运行态直接反证（查询、测试、命令输出）。说不清、验证不了、价值低都不算。
 3. **输出里必须区分「查了没问题」和「没查」。** 覆盖账本就是这个作用。少了它，用户会把「没发现」当成「干净」。
 
 ## 不接受的方向
@@ -35,8 +35,8 @@
 ## 改完怎么自测
 
 1. **看协议层有没有自相矛盾。** 文档说 A、代码/步骤做 B，是最常见的问题。这个技能自己就能查出来——用阶段一的「契约与边界」视角审一遍 `SKILL.md` 与 `references/*.md`。
-2. **跑一次小目标。** 找个有明确缺陷的小模块（10 个文件以内），看四轮能不能走完、报告是否可用。再用「用法二」把 `examples/fixture-expected.md` 里的假结论跑一次，确认复现者给出 `refuted`、翻案复核维持否定。
-3. **检查有没有把真实项目信息写进文档。** 项目名、内网地址、凭据、真实用户数据，都不该出现在示例里。
+2. **跑一次小目标。** 找个有明确缺陷的小模块（10 个文件以内），看四轮能不能走完、报告是否可用。再用「用法二」把 `examples/fixture-expected.md` 里的假结论跑一次，确认复现者给出 `refuted`、第三人反证复核维持否定（结论 `CLAIM REFUTED`）。
+3. **检查脱敏与示例同步。** 运行 `node scripts/check-privacy.mjs` 确认没有把项目名、内网地址、凭据或真实用户数据写进文档，并核对 `examples/`（`sample-report.md`、`fixture-expected.md`）口径与 `SKILL.md` / `references/*.md` 保持一致。
 
 ## 提交格式
 
@@ -65,7 +65,7 @@
 
 ### 具体步骤
 
-1. 更新 `SKILL.md` frontmatter 的 `version:`，同步 `README.md` 顶部的版本徽章，核对 `references/*.md`（`workflow.md`、`evidence-and-report.md`、`templates.md`）与 `README.md`「文件」表及章节引用是否一致（版本以 `SKILL.md` 的 `version:` 为准）。
+1. 更新 `SKILL.md` frontmatter 的 `version:`，同步 `README.md` 顶部的版本徽章，核对 `references/*.md`（`workflow.md`、`evidence-and-report.md`、`templates.md`、`claim-verification.md`）、`examples/` 与 `README.md`「文件」表及章节引用是否一致（版本以 `SKILL.md` 的 `version:` 为准），并运行 `node scripts/check-privacy.mjs` 确认脱敏检查通过。
 2. `git tag -a vX.Y.Z -m "..." && git push origin vX.Y.Z`，然后 `gh release create vX.Y.Z` 写更新说明。
 3. 远程安装器拉的是 `main` 分支，发版只是打快照——两个都做，用户才有稳定的回溯点。
 

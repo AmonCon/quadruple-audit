@@ -10,6 +10,14 @@
 # the skills directory of your agent is the whole installation.
 
 set -euo pipefail
+CALLER_PWD="$(pwd -P)"
+RAW_TARGET="${1:-${QUADRUPLE_AUDIT_SKILLS_DIR:-}}"
+case "$RAW_TARGET" in
+  "~"|"~"/*) RAW_TARGET="$HOME${RAW_TARGET#\~}" ;;
+esac
+if [ -n "$RAW_TARGET" ] && [ "${RAW_TARGET#/}" = "$RAW_TARGET" ]; then
+  RAW_TARGET="$CALLER_PWD/$RAW_TARGET"
+fi
 cd "$(dirname "$0")" 2>/dev/null || cd .
 
 # Download the repo tarball, falling back to public GitHub mirrors. In mainland
@@ -59,7 +67,7 @@ CANDIDATES=(
   "$HOME/.config/opcode/skills"
 )
 
-TARGET="${1:-${QUADRUPLE_AUDIT_SKILLS_DIR:-}}"
+TARGET="$RAW_TARGET"
 if [ -z "$TARGET" ]; then
   for dir in "${CANDIDATES[@]}"; do
     if [ -d "$dir" ]; then
@@ -75,7 +83,7 @@ fi
 
 # Only the first detected directory gets the skill. Say which ones were skipped
 # instead of silently leaving other agents on an old copy.
-if [ -z "${1:-}${QUADRUPLE_AUDIT_SKILLS_DIR:-}" ]; then
+if [ -z "$RAW_TARGET" ]; then
   SKIP_COUNT=0
   for dir in "${CANDIDATES[@]}"; do
     if [ -d "$dir" ] && [ "$dir" != "$TARGET" ]; then
@@ -93,11 +101,11 @@ fi
 
 mkdir -p "$TARGET/quadruple-audit/examples/fixture" "$TARGET/quadruple-audit/references"
 cp SKILL.md README.md LICENSE CONTRIBUTING.md "$TARGET/quadruple-audit/"
-cp references/workflow.md references/evidence-and-report.md references/templates.md "$TARGET/quadruple-audit/references/"
+cp references/workflow.md references/evidence-and-report.md references/templates.md references/claim-verification.md "$TARGET/quadruple-audit/references/"
 cp examples/sample-report.md examples/fixture-expected.md "$TARGET/quadruple-audit/examples/"
 cp examples/fixture/README.md examples/fixture/package.json examples/fixture/favorites.js examples/fixture/test.js \
   "$TARGET/quadruple-audit/examples/fixture/"
 
-VERSION="$(grep -m1 '^version:' SKILL.md | sed 's/^version:[[:space:]]*//')"
+VERSION="$(grep -m1 '^version:' SKILL.md | sed 's/^version:[[:space:]]*//' | tr -d '\r')"
 echo "Installed quadruple-audit v${VERSION:-unknown} into $TARGET/quadruple-audit"
 echo "Invoke it with: /quadruple-audit <要检查的问题>"

@@ -68,7 +68,7 @@ const RULES = [
   {
     id: 'hostname',
     why: '机器名',
-    re: /\bDESKTOP-[A-Z0-9]{7,}\b/g,
+    re: /\b(?:DESKTOP|LAPTOP|WIN)-[A-Z0-9]{7,}\b/g,
   },
   // 刻意**不查文件里的邮箱**。
   //
@@ -136,13 +136,14 @@ for (const rel of files) {
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (line.includes('privacy-ok')) continue; // 行内豁免：识别密钥的代码本身含密钥形状
-    for (const rule of RULES) {
-      rule.re.lastIndex = 0;
-      let m;
-      while ((m = rule.re.exec(line))) {
-        if (rule.ok && rule.ok(m)) continue;
-        findings.push({ why: rule.why, where: `${rel}:${i + 1}`, sample: mask(m[0]) });
+    if (!line.includes('privacy-ok')) { // 行内豁免：识别密钥的代码本身含密钥形状（不影响本机词表）
+      for (const rule of RULES) {
+        rule.re.lastIndex = 0;
+        let m;
+        while ((m = rule.re.exec(line))) {
+          if (rule.ok && rule.ok(m)) continue;
+          findings.push({ why: rule.why, where: `${rel}:${i + 1}`, sample: mask(m[0]) });
+        }
       }
     }
     for (const d of denyRules) {
@@ -157,7 +158,7 @@ try {
   const seen = new Map();
   for (const e of out.split('\n').map((x) => x.trim()).filter(Boolean)) {
     if (/@users\.noreply\.github\.com$/.test(e)) continue;
-    if (/@(?:example\.(?:com|org)|localhost|test\.)/.test(e)) continue;
+    if (/@(?:example\.(?:com|org|net)|localhost|(?:[a-z0-9-]+\.)*test)$/i.test(e)) continue;
     seen.set(e, (seen.get(e) || 0) + 1);
   }
   for (const [e, n] of seen) {
@@ -189,13 +190,14 @@ try {
     const short = sep < 0 ? '?' : chunk.slice(0, sep);
     const msg = sep < 0 ? chunk : chunk.slice(sep + 1);
     for (const line of msg.split('\n')) {
-      if (line.includes('privacy-ok')) continue;
-      for (const rule of RULES) {
-        rule.re.lastIndex = 0;
-        let m;
-        while ((m = rule.re.exec(line))) {
-          if (rule.ok && rule.ok(m)) continue;
-          findings.push({ why: '提交信息里的' + rule.why, where: short, sample: mask(m[0]) });
+      if (!line.includes('privacy-ok')) {
+        for (const rule of RULES) {
+          rule.re.lastIndex = 0;
+          let m;
+          while ((m = rule.re.exec(line))) {
+            if (rule.ok && rule.ok(m)) continue;
+            findings.push({ why: '提交信息里的' + rule.why, where: short, sample: mask(m[0]) });
+          }
         }
       }
       for (const d of denyRules) {
@@ -208,7 +210,7 @@ try {
 }
 
 if (!findings.length) {
-  console.log(`隐私检查通过：${files.length} 个被跟踪文件、全部提交的作者身份里没有本机标识或密钥`);
+  console.log(`隐私检查通过：${files.length} 个被跟踪文件、全部提交的身份与提交信息里没有本机标识或密钥`);
   process.exit(0);
 }
 
